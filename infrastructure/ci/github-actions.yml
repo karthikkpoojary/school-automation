@@ -1,0 +1,82 @@
+name: EduOps Platform CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: eduops
+          POSTGRES_PASSWORD: eduops_dev_password
+          POSTGRES_DB: eduops_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install Backend Dependencies
+        working-directory: backend
+        run: npm ci
+      - name: Generate Prisma Client & Migrate
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://eduops:eduops_dev_password@localhost:5432/eduops_test?schema=public
+        run: |
+          npx prisma generate --schema=../database/prisma/schema.prisma
+          npx prisma db push --schema=../database/prisma/schema.prisma
+      - name: Lint, Typecheck & Run Backend Tests
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://eduops:eduops_dev_password@localhost:5432/eduops_test?schema=public
+          REDIS_HOST: localhost
+          REDIS_PORT: 6379
+        run: |
+          npm run build
+          npm test
+
+  ai-services-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install & Test AI Services
+        working-directory: ai-services
+        run: |
+          pip install -r requirements.txt
+          pytest
+
+  mobile-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install, Typecheck & Test Mobile
+        working-directory: mobile
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
