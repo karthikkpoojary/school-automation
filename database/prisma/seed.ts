@@ -519,7 +519,7 @@ async function main() {
       feeAmountPaise: 9500000n,
       planId: plan.id,
     });
-  });
+  }, { maxWait: 10000, timeout: 60000 });
 
   console.log('Seeded Super Admin + 2 isolated institutions (Vidya Bharati School & Navodaya College).');
 }

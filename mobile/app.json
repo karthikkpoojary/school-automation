@@ -24,6 +24,17 @@
       "expo-notifications",
       "expo-asset",
       "expo-font"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "06cd6b78-e06b-4223-b34e-d86909db0a1e"
+      }
+    },
+    "owner": "karthikpoojaryy"
   }
 }
